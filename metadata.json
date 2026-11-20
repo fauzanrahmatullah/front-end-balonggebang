@@ -1,0 +1,6 @@
+{
+  "name": "Portal Desa Balonggebang",
+  "description": "Aplikasi Mobile-First Portal Desa Balonggebang (Kecamatan Gondang, Nganjuk) dengan Layanan Surat Mandiri, Bayar Pajak via NIK, dan Katalog UMKM Warga.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
