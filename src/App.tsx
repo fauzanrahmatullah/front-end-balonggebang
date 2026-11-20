@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { api } from './services/api';
 import {
   CheckCircle2,
   Home,
@@ -43,9 +44,21 @@ export default function App() {
   const [registeredAccounts, setRegisteredAccounts] = useState<
     Array<{ username: string; password: string; user: VillageUser }>
   >([]);
-  const [umkmList] = useState<UmkmProduct[]>(mockUmkmList);
+  const [umkmList, setUmkmList] = useState<UmkmProduct[]>(mockUmkmList);
   const [applications, setApplications] = useState<ServiceApplication[]>(mockApplications);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.get('/umkm')
+      .then((response) => {
+        if (response.data && response.data.length > 0) {
+          setUmkmList(response.data);
+        }
+      })
+      .catch((error) => {
+        console.log('Server Laravel belum aktif, memakai data dummy lokal:', error);
+      });
+  }, []);
 
   // Timer Splash Screen
   useEffect(() => {
@@ -82,26 +95,54 @@ export default function App() {
   };
 
   const handleOpenSpecificService = (service: 'surat' | 'pajak' | 'umkm') => {
+    // Kunci akses ajuan surat & daftar UMKM jika belum login
+    if (!user && (service === 'surat' || service === 'umkm')) {
+      showToast('Silakan masuk akun warga terlebih dahulu untuk membuat ajuan.');
+      setAuthScreen('login');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setAuthScreen('none');
     setActiveTab('layanan');
     setActiveSubService(service);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSuratSuccess = (newSurat: any) => {
-    const newEntry: ServiceApplication = {
-      id: `APP-${Date.now().toString().slice(-4)}`,
-      trackingNumber: newSurat.trackingNumber,
-      type: newSurat.type,
-      date: 'Hari ini, baru saja',
-      status: 'diproses',
-      statusLabel: 'Sedang Diproses',
-      notes: 'Permohonan berhasil diterima sistem dan masuk antrean tanda tangan Kades.',
-      applicantName: user?.name || 'Warga Balonggebang',
-      estimatedCompletion: '1x24 Jam Kerja',
-    };
-    setApplications([newEntry, ...applications]);
-    showToast(`Pengajuan ${newSurat.type} berhasil dikirim!`);
+  const handleSuratSuccess = async (newSurat: any) => {
+    try {
+      // Kirim data form ke Laravel
+      const response = await api.post('/surat', newSurat);
+
+      const newEntry: ServiceApplication = {
+        id: `APP-${Date.now().toString().slice(-4)}`,
+        trackingNumber: response.data.trackingNumber || newSurat.trackingNumber,
+        type: newSurat.type,
+        date: 'Hari ini, baru saja',
+        status: 'diproses',
+        statusLabel: 'Sedang Diproses (Terkirim ke Server)',
+        notes: response.data.message || 'Permohonan berhasil diterima server Laravel.',
+        applicantName: user?.name || 'Warga Balonggebang',
+        estimatedCompletion: '1x24 Jam Kerja',
+      };
+      setApplications([newEntry, ...applications]);
+      showToast(`Sukses! ${response.data.message || 'Surat terkirim ke Laravel'}`);
+    } catch (error) {
+      // Cadangan otomatis jika server Laravel sedang dimatikan
+      const newEntry: ServiceApplication = {
+        id: `APP-${Date.now().toString().slice(-4)}`,
+        trackingNumber: newSurat.trackingNumber,
+        type: newSurat.type,
+        date: 'Hari ini, baru saja',
+        status: 'diproses',
+        statusLabel: 'Sedang Diproses (Mode Lokal)',
+        notes: 'Server Laravel belum aktif, data disimpan sementara di browser.',
+        applicantName: user?.name || 'Warga Balonggebang',
+        estimatedCompletion: '1x24 Jam Kerja',
+      };
+      setApplications([newEntry, ...applications]);
+      showToast(`Pengajuan ${newSurat.type} tersimpan (Mode Lokal)!`);
+    }
   };
 
   const handleUmkmSuccess = (newUmkmData: any) => {

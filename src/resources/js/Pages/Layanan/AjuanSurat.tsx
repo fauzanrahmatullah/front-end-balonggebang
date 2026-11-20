@@ -54,16 +54,43 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
   ];
 
   const handleFileChange = (field: 'ktp' | 'kk' | 'rtRw', e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const selected = e.target.files[0];
-      setFiles((prev) => ({ ...prev, [field]: selected }));
-      setPreviews((prev) => ({ ...prev, [field]: URL.createObjectURL(selected) }));
+    const selected = e.target.files?.[0];
+    if (!selected) return;
+
+    // 1. Validasi MIME Type & Ekstensi (Hanya JPG, JPEG, PNG, dan PDF)
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    const isValidExtension = /\.(jpe?g|png|pdf)$/i.test(selected.name);
+
+    if (!allowedMimeTypes.includes(selected.type) || !isValidExtension) {
+      setErrorMsg('Format berkas tidak valid! Hanya diperbolehkan foto JPG, JPEG, PNG, atau dokumen PDF.');
+      e.target.value = '';
+      return;
     }
+
+    // 2. Validasi ukuran maksimal (5 MB)
+    const maxSize = 5 * 1024 * 1024;
+    if (selected.size > maxSize) {
+      setErrorMsg('Ukuran berkas terlalu besar. Maksimal 5 MB per file.');
+      e.target.value = '';
+      return;
+    }
+
+    setErrorMsg('');
+    setFiles((prev) => ({ ...prev, [field]: selected }));
+    setPreviews((prev) => ({ ...prev, [field]: URL.createObjectURL(selected) }));
   };
 
   const removeFile = (field: 'ktp' | 'kk' | 'rtRw') => {
     setFiles((prev) => ({ ...prev, [field]: null }));
     setPreviews((prev) => ({ ...prev, [field]: undefined }));
+
+    const inputIds: Record<'ktp' | 'kk' | 'rtRw', string> = {
+      ktp: 'upload-ktp',
+      kk: 'upload-kk',
+      rtRw: 'upload-rtrw',
+    };
+    const inputEl = document.getElementById(inputIds[field]) as HTMLInputElement | null;
+    if (inputEl) inputEl.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -100,6 +127,48 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
       }
     }, 1200);
   };
+
+  if (!auth?.user) {
+    return (
+      <div className="w-full px-4 pt-6 md:px-0">
+        <div className="max-w-md mx-auto bg-[#0D1B36] border border-amber-500/30 rounded-2xl p-6 text-center space-y-4 shadow-xl">
+          <div className="w-14 h-14 mx-auto rounded-full bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-amber-400 text-2xl">
+            🔒
+          </div>
+          <h3 className="text-lg font-extrabold text-white">
+            Login Diperlukan
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Untuk menjaga keamanan data dan arsip desa, Anda wajib masuk menggunakan akun warga sebelum membuat pengajuan.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex-1 min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition-all"
+              >
+                Kembali
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenLoginModal) {
+                  onOpenLoginModal();
+                } else if (onNavigateTab) {
+                  onNavigateTab('akun');
+                }
+              }}
+              className="flex-1 min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-md transition-all"
+            >
+              Masuk Sekarang
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <VillageAppLayout
@@ -212,7 +281,7 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                   Unggah Syarat Dokumen Pendukung
                 </label>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Foto langsung dengan kamera HP atau pilih file (JPG, PNG, PDF maks. 5MB).
+                  Foto langsung dengan kamera HP atau pilih file (JPG, JPEG, PNG, PDF maks. 5MB).
                 </p>
               </div>
 
@@ -221,21 +290,21 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                 <input
                   type="file"
                   id="upload-ktp"
-                  accept="image/*,.pdf"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
                   onChange={(e) => handleFileChange('ktp', e)}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                 />
                 <div className="flex items-center justify-between pointer-events-none">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-blue-900/60 flex items-center justify-center text-blue-300">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-blue-900/60 flex items-center justify-center text-blue-300 shrink-0">
                       {files.ktp ? (
                         <CheckCircle2 className="w-6 h-6 text-emerald-400" />
                       ) : (
                         <Upload className="w-5 h-5" />
                       )}
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-white">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">
                         {files.ktp ? files.ktp.name : 'Scan / Foto KTP Asli'}
                       </p>
                       <p className="text-xs text-slate-400">
@@ -250,13 +319,13 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                         e.preventDefault();
                         removeFile('ktp');
                       }}
-                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 hover:bg-rose-800 text-rose-200 flex items-center justify-center"
+                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 hover:bg-rose-800 text-rose-200 flex items-center justify-center shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   ) : (
-                    <span className="text-xs text-amber-400 font-bold bg-amber-400/10 px-2.5 py-1 rounded-md">
-                      Pilih Foto
+                    <span className="text-xs text-amber-400 font-bold bg-amber-400/10 px-2.5 py-1 rounded-md shrink-0">
+                      Pilih File
                     </span>
                   )}
                 </div>
@@ -267,21 +336,21 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                 <input
                   type="file"
                   id="upload-kk"
-                  accept="image/*,.pdf"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
                   onChange={(e) => handleFileChange('kk', e)}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                 />
                 <div className="flex items-center justify-between pointer-events-none">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-blue-900/60 flex items-center justify-center text-blue-300">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-blue-900/60 flex items-center justify-center text-blue-300 shrink-0">
                       {files.kk ? (
                         <CheckCircle2 className="w-6 h-6 text-emerald-400" />
                       ) : (
                         <Upload className="w-5 h-5" />
                       )}
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-white">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">
                         {files.kk ? files.kk.name : 'Scan / Foto Kartu Keluarga (KK)'}
                       </p>
                       <p className="text-xs text-slate-400">
@@ -296,13 +365,13 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                         e.preventDefault();
                         removeFile('kk');
                       }}
-                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 hover:bg-rose-800 text-rose-200 flex items-center justify-center"
+                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 hover:bg-rose-800 text-rose-200 flex items-center justify-center shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   ) : (
-                    <span className="text-xs text-amber-400 font-bold bg-amber-400/10 px-2.5 py-1 rounded-md">
-                      Pilih Foto
+                    <span className="text-xs text-amber-400 font-bold bg-amber-400/10 px-2.5 py-1 rounded-md shrink-0">
+                      Pilih File
                     </span>
                   )}
                 </div>
@@ -313,21 +382,21 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                 <input
                   type="file"
                   id="upload-rtrw"
-                  accept="image/*,.pdf"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
                   onChange={(e) => handleFileChange('rtRw', e)}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                 />
                 <div className="flex items-center justify-between pointer-events-none">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-blue-900/60 flex items-center justify-center text-blue-300">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-blue-900/60 flex items-center justify-center text-blue-300 shrink-0">
                       {files.rtRw ? (
                         <CheckCircle2 className="w-6 h-6 text-emerald-400" />
                       ) : (
                         <Upload className="w-5 h-5" />
                       )}
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-white">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">
                         {files.rtRw ? files.rtRw.name : 'Surat Pengantar RT / RW'}
                       </p>
                       <p className="text-xs text-slate-400">
@@ -342,13 +411,13 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
                         e.preventDefault();
                         removeFile('rtRw');
                       }}
-                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 hover:bg-rose-800 text-rose-200 flex items-center justify-center"
+                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 hover:bg-rose-800 text-rose-200 flex items-center justify-center shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-300 font-medium bg-slate-800 px-2.5 py-1 rounded-md">
-                      Pilih Foto
+                    <span className="text-xs text-slate-300 font-medium bg-slate-800 px-2.5 py-1 rounded-md shrink-0">
+                      Pilih File
                     </span>
                   )}
                 </div>
@@ -360,7 +429,7 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
               💡 <strong>Catatan:</strong> Surat yang disetujui akan dilengkapi tanda tangan elektronik Kepala Desa Balonggebang dan dapat diunduh langsung dalam format PDF resmi ber-barcode.
             </p>
 
-            {/* SUBMIT BUTTON - Ergonomic Thumb-Zone Target (min 52px height) */}
+            {/* SUBMIT BUTTON */}
             <div className="pt-2">
               <button
                 type="submit"

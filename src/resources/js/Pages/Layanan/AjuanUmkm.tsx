@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Store, Upload, CheckCircle2, AlertCircle, Image as ImageIcon, X } from 'lucide-react';
+import { Store, CheckCircle2, AlertCircle, Image as ImageIcon, X } from 'lucide-react';
 import { VillageAppLayout } from '@/src/resources/js/Layouts/VillageAppLayout';
 import { VillageUser, VillageInfo } from '@/src/types/village';
 import { mockDusunList } from '@/src/data/mockData';
@@ -37,11 +37,38 @@ export const AjuanUmkm: React.FC<AjuanUmkmProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setFotoFile(file);
-      setFotoPreview(URL.createObjectURL(file));
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 1. Validasi MIME Type & Ekstensi (Hanya JPG, JPEG, PNG)
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    const isValidExtension = /\.(jpe?g|png)$/i.test(file.name);
+
+    if (!allowedMimeTypes.includes(file.type) || !isValidExtension) {
+      setErrorMsg('Format file ditolak! Hanya foto berformat JPG, JPEG, atau PNG yang diperbolehkan.');
+      e.target.value = '';
+      return;
     }
+
+    // 2. Validasi ukuran maksimal (2 MB)
+    const maxSize = 2 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setErrorMsg('Ukuran foto terlalu besar. Maksimal 2 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setErrorMsg('');
+    setFotoFile(file);
+    setFotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemoveFoto = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setFotoFile(null);
+    setFotoPreview(null);
+    const inputEl = document.getElementById('upload-foto-umkm') as HTMLInputElement | null;
+    if (inputEl) inputEl.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -78,6 +105,49 @@ export const AjuanUmkm: React.FC<AjuanUmkmProps> = ({
       }
     }, 1200);
   };
+
+  // Blokir akses jika belum login
+  if (!auth?.user) {
+    return (
+      <div className="w-full px-4 pt-6 md:px-0">
+        <div className="max-w-md mx-auto bg-[#0D1B36] border border-amber-500/30 rounded-2xl p-6 text-center space-y-4 shadow-xl">
+          <div className="w-14 h-14 mx-auto rounded-full bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-amber-400 text-2xl">
+            🔒
+          </div>
+          <h3 className="text-lg font-extrabold text-white">
+            Login Diperlukan
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Untuk menjaga keaslian data pelaku usaha warga desa, Anda wajib masuk menggunakan akun warga sebelum mendaftarkan UMKM.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex-1 min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition-all"
+              >
+                Kembali
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenLoginModal) {
+                  onOpenLoginModal();
+                } else if (onNavigateTab) {
+                  onNavigateTab('akun');
+                }
+              }}
+              className="flex-1 min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-md transition-all"
+            >
+              Masuk Sekarang
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <VillageAppLayout
@@ -265,22 +335,25 @@ export const AjuanUmkm: React.FC<AjuanUmkmProps> = ({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-200">
                 Unggah Foto Produk / Tempat Usaha
               </label>
+              <p className="text-xs text-slate-400">
+                Format yang diterima: JPG, JPEG, atau PNG (maks. 2MB).
+              </p>
               <div className="relative border-2 border-dashed border-slate-700 hover:border-amber-400/80 rounded-xl bg-[#101D3D] p-4 transition-all">
                 <input
                   type="file"
                   id="upload-foto-umkm"
-                  accept="image/*"
+                  accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                   onChange={handleFotoChange}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                 />
                 {fotoPreview ? (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 pointer-events-none">
                     <img
                       src={fotoPreview}
                       alt="Preview UMKM"
                       className="w-16 h-16 rounded-lg object-cover border border-amber-400/40"
                     />
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-white truncate">
                         {fotoFile?.name}
                       </p>
@@ -290,12 +363,8 @@ export const AjuanUmkm: React.FC<AjuanUmkmProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setFotoFile(null);
-                        setFotoPreview(null);
-                      }}
-                      className="w-8 h-8 rounded-full bg-rose-900/80 text-rose-200 flex items-center justify-center hover:bg-rose-800"
+                      onClick={handleRemoveFoto}
+                      className="pointer-events-auto w-8 h-8 rounded-full bg-rose-900/80 text-rose-200 flex items-center justify-center hover:bg-rose-800"
                     >
                       <X className="w-4 h-4" />
                     </button>
