@@ -1,13 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Smartphone,
-  Tablet,
-  Maximize2,
-  Sun,
-  FileCode,
   CheckCircle2,
-  Info,
-  Layers,
+  Home,
+  FileText,
+  Store,
+  UserCircle,
 } from 'lucide-react';
 import {
   mockVillageInfo,
@@ -28,22 +25,18 @@ import { UmkmIndex } from './resources/js/Pages/Umkm/Index';
 import { Akun } from './resources/js/Pages/Akun/Index';
 import { Login } from './resources/js/Pages/Auth/Login';
 import { Register } from './resources/js/Pages/Auth/Register';
-import { CodeViewerModal } from './components/CodeViewerModal';
 
 export default function App() {
+  // Splash screen state
+  const [showSplash, setShowSplash] = useState(true);
+  const [isFadingOut, setIsFadingOut] = useState(false);
+
   // Navigation state
   const [activeTab, setActiveTab] = useState<'beranda' | 'layanan' | 'umkm' | 'akun'>('beranda');
   const [activeHomeView, setActiveHomeView] = useState<'beranda' | 'kegiatan-list' | 'kegiatan-detail'>('beranda');
   const [selectedKegiatan, setSelectedKegiatan] = useState<VillageActivity | null>(null);
   const [activeSubService, setActiveSubService] = useState<'menu' | 'surat' | 'pajak' | 'umkm'>('menu');
   const [authScreen, setAuthScreen] = useState<'none' | 'login' | 'register'>('none');
-
-  // Device simulation frame
-  const [viewportMode, setViewportMode] = useState<'phone' | 'phablet' | 'full'>('phone');
-  const [outdoorHighContrast, setOutdoorHighContrast] = useState(false);
-
-  // Modal code viewer
-  const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
 
   // Dynamic application state (starts as Guest / null)
   const [user, setUser] = useState<VillageUser | null>(null);
@@ -54,12 +47,29 @@ export default function App() {
   const [applications, setApplications] = useState<ServiceApplication[]>(mockApplications);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Timer Splash Screen
+  useEffect(() => {
+    const fadeTimer = setTimeout(() => {
+      setIsFadingOut(true);
+    }, 1500);
+
+    const removeTimer = setTimeout(() => {
+      setShowSplash(false);
+    }, 2000);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(removeTimer);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
 
   const handleNavigateTab = (tab: 'beranda' | 'layanan' | 'umkm' | 'akun') => {
+    setAuthScreen('none');
     setActiveTab(tab);
     if (tab === 'beranda') {
       setActiveHomeView('beranda');
@@ -72,6 +82,7 @@ export default function App() {
   };
 
   const handleOpenSpecificService = (service: 'surat' | 'pajak' | 'umkm') => {
+    setAuthScreen('none');
     setActiveTab('layanan');
     setActiveSubService(service);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -110,273 +121,371 @@ export default function App() {
   };
 
   return (
-    <div
-      className={`min-h-screen bg-[#030712] text-white flex flex-col font-sans transition-colors ${
-        outdoorHighContrast ? 'contrast-125 saturate-125' : ''
-      }`}
-    >
-      {/* TOP SIMULATOR CONTROL BAR */}
-      <header className="bg-[#0B152B] border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs z-50 sticky top-0 shadow-lg">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <div className="flex flex-col">
-            <span className="font-bold text-white text-xs md:text-sm flex items-center gap-1.5">
-              Portal Desa Balonggebang
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                Inertia.js + Tailwind
-              </span>
-            </span>
-            <span className="text-[10px] text-slate-400">
-              Mobile-First Design (Kec. Gondang, Nganjuk)
-            </span>
+    <div className="min-h-screen bg-[#02050E] text-white flex flex-col font-sans w-full relative">
+      {/* SPLASH SCREEN (Diam tenang 2 detik + Fade Out Smooth) */}
+      {showSplash && (
+        <div
+          className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#02050E] transition-opacity duration-500 ease-in-out ${
+            isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <div className="flex flex-col items-center gap-4">
+            <img
+              src="/logo-desa.png"
+              alt="Logo Desa Balonggebang"
+              className="w-24 h-24 rounded-full object-cover shadow-2xl border-2 border-amber-400/40"
+            />
+            <div className="text-center">
+              <h1 className="text-xl md:text-2xl font-extrabold text-white tracking-wide">
+                Portal Desa Balonggebang
+              </h1>
+              <p className="text-xs md:text-sm text-slate-400 mt-1">
+                Kec. Gondang, Kab. Nganjuk
+              </p>
+            </div>
           </div>
         </div>
-
-        {/* Viewport and Feature Toggles */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Outdoor Contrast Toggle */}
-          <button
-            type="button"
-            onClick={() => setOutdoorHighContrast(!outdoorHighContrast)}
-            title="Mode Kontras Tinggi Outdoor (Di bawah terik matahari)"
-            className={`min-h-[38px] px-3 py-1.5 rounded-xl border flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-95 ${
-              outdoorHighContrast
-                ? 'bg-amber-400 text-slate-950 border-amber-300 ring-2 ring-amber-400/50'
-                : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
-            }`}
-          >
-            <Sun className="w-4 h-4" />
-            <span className="hidden sm:inline">Kontras Outdoor</span>
-          </button>
-
-          {/* Viewport Mode Switcher */}
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewportMode('phone')}
-              title="Layar HP Standar (390px)"
-              className={`p-2 rounded-lg transition-all ${
-                viewportMode === 'phone'
-                  ? 'bg-blue-600 text-white font-bold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewportMode('phablet')}
-              title="Layar HP Lebar (430px)"
-              className={`p-2 rounded-lg transition-all ${
-                viewportMode === 'phablet'
-                  ? 'bg-blue-600 text-white font-bold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Tablet className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewportMode('full')}
-              title="Responsif Layar Penuh"
-              className={`p-2 rounded-lg transition-all ${
-                viewportMode === 'full'
-                  ? 'bg-blue-600 text-white font-bold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Code Viewer Button */}
-          <button
-            type="button"
-            onClick={() => setIsCodeModalOpen(true)}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
-          >
-            <FileCode className="w-4 h-4 stroke-[2.5]" />
-            <span>Lihat Kode Laravel Inertia</span>
-          </button>
-        </div>
-      </header>
+      )}
 
       {/* TOAST NOTIFICATION */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-emerald-500 text-slate-950 font-bold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-sm border border-emerald-200"
+          className="fixed top-6 md:top-24 left-1/2 -translate-x-1/2 z-[60] w-[90%] max-w-sm bg-emerald-500 text-slate-950 font-bold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-sm border border-emerald-200"
         >
           <CheckCircle2 className="w-5 h-5 stroke-[2.5] shrink-0" />
           <span className="leading-snug">{toastMessage}</span>
         </div>
       )}
 
-      {/* VIEWPORT WRAPPER */}
-      <div className="flex-1 flex justify-center items-start p-0 sm:py-6 sm:px-4 bg-[#02050E]">
+      {/* 1. NAVBAR DESKTOP */}
+      <nav className="hidden md:flex sticky top-0 z-50 bg-[#0B152B]/95 backdrop-blur-md border-b border-slate-800 px-8 py-4 items-center justify-between shadow-lg">
         <div
-          className={`w-full transition-all duration-300 shadow-2xl overflow-hidden ${
-            viewportMode === 'phone'
-              ? 'max-w-[400px] sm:rounded-[38px] sm:border-[8px] sm:border-slate-800 sm:ring-4 sm:ring-blue-500/20 sm:my-2'
-              : viewportMode === 'phablet'
-              ? 'max-w-[440px] sm:rounded-[38px] sm:border-[8px] sm:border-slate-800 sm:ring-4 sm:ring-blue-500/20 sm:my-2'
-              : 'max-w-2xl sm:rounded-3xl sm:border sm:border-slate-800 sm:my-2'
-          }`}
+          onClick={() => handleNavigateTab('beranda')}
+          className="flex items-center gap-3 cursor-pointer"
         >
-          {/* RENDER AUTH SCREENS OR CURRENT ACTIVE TAB */}
-          {authScreen === 'login' ? (
-            <Login
-              registeredAccounts={registeredAccounts}
-              onLoginSuccess={(loggedInUser) => {
-                setUser(loggedInUser);
-                setAuthScreen('none');
-                setActiveTab('akun');
-                showToast(`Selamat datang kembali, ${loggedInUser.name}!`);
-              }}
-              onGoToRegister={() => setAuthScreen('register')}
-              onContinueAsGuest={() => {
-                setAuthScreen('none');
-              }}
-            />
-          ) : authScreen === 'register' ? (
-            <Register
-              dusunList={mockDusunList.filter((d) => d !== 'Semua Dusun')}
-              onBackToLogin={() => setAuthScreen('login')}
-              onRegisterSuccess={(payload) => {
-                setRegisteredAccounts((prev) => [...prev, payload]);
-                showToast('Registrasi berhasil dikirim, menunggu verifikasi admin desa.');
-              }}
-            />
-          ) : (
-            <>
-              {activeTab === 'beranda' && (
-                <>
-                  {activeHomeView === 'beranda' && (
-                    <Beranda
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      featuredUmkm={umkmList}
-                      onNavigateTab={handleNavigateTab}
-                      onOpenService={handleOpenSpecificService}
-                      onSelectProduct={() => {
-                        handleNavigateTab('umkm');
-                      }}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                      onOpenKegiatan={() => {
-                        setActiveHomeView('kegiatan-list');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                    />
-                  )}
-
-                  {activeHomeView === 'kegiatan-list' && (
-                    <KegiatanIndex
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      kegiatanList={mockKegiatanList}
-                      onBack={() => {
-                        setActiveHomeView('beranda');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onSelectKegiatan={(kegiatan) => {
-                        setSelectedKegiatan(kegiatan);
-                        setActiveHomeView('kegiatan-detail');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onNavigateTab={handleNavigateTab}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                    />
-                  )}
-
-                  {activeHomeView === 'kegiatan-detail' && selectedKegiatan && (
-                    <KegiatanDetail
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      kegiatan={selectedKegiatan}
-                      onBackToList={() => {
-                        setActiveHomeView('kegiatan-list');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onNavigateTab={handleNavigateTab}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                    />
-                  )}
-                </>
-              )}
-
-              {activeTab === 'layanan' && (
-                <>
-                  {activeSubService === 'menu' && (
-                    <LayananIndex
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      initialService="menu"
-                      onNavigateTab={handleNavigateTab}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                    />
-                  )}
-                  {activeSubService === 'surat' && (
-                    <AjuanSurat
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      onBack={() => setActiveSubService('menu')}
-                      onNavigateTab={handleNavigateTab}
-                      onSubmitSuccess={handleSuratSuccess}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                    />
-                  )}
-                  {activeSubService === 'pajak' && (
-                    <BayarPajak
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      onBack={() => setActiveSubService('menu')}
-                      onNavigateTab={handleNavigateTab}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                    />
-                  )}
-                  {activeSubService === 'umkm' && (
-                    <AjuanUmkm
-                      auth={{ user }}
-                      villageInfo={mockVillageInfo}
-                      onBack={() => setActiveSubService('menu')}
-                      onNavigateTab={handleNavigateTab}
-                      onSubmitSuccess={handleUmkmSuccess}
-                      onOpenLoginModal={() => setAuthScreen('login')}
-                    />
-                  )}
-                </>
-              )}
-
-              {activeTab === 'umkm' && (
-                <UmkmIndex
-                  auth={{ user }}
-                  villageInfo={mockVillageInfo}
-                  umkmList={umkmList}
-                  dusunList={mockDusunList}
-                  onNavigateTab={handleNavigateTab}
-                  onOpenAjuanUmkm={() => handleOpenSpecificService('umkm')}
-                  onOpenLoginModal={() => setAuthScreen('login')}
-                />
-              )}
-
-              {activeTab === 'akun' && (
-                <Akun
-                  auth={{ user }}
-                  villageInfo={mockVillageInfo}
-                  applications={applications}
-                  onNavigateTab={handleNavigateTab}
-                  onOpenService={handleOpenSpecificService}
-                  onOpenLogin={() => setAuthScreen('login')}
-                  onOpenRegister={() => setAuthScreen('register')}
-                  onLogout={() => {
-                    setUser(null);
-                    showToast('Anda telah keluar. Saat ini dalam mode pengunjung.');
-                  }}
-                />
-              )}
-            </>
-          )}
+          <img
+            src="/logo-desa.png"
+            alt="Logo Desa Balonggebang"
+            className="w-9 h-9 rounded-full object-cover border border-slate-700/60 shadow-sm"
+          />
+          <div className="flex flex-col">
+            <span className="font-bold text-white text-lg tracking-wide">Portal Balonggebang</span>
+            <span className="text-xs text-slate-400">Kec. Gondang, Nganjuk</span>
+          </div>
         </div>
+
+        <div className="flex items-center gap-2 lg:gap-6 bg-slate-900/50 p-1.5 rounded-2xl border border-slate-800">
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('beranda')}
+            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'beranda' && authScreen === 'none'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            Beranda
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('layanan')}
+            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'layanan' && authScreen === 'none'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            Layanan
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('umkm')}
+            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'umkm' && authScreen === 'none'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            UMKM
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('akun')}
+            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'akun' || authScreen !== 'none'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            Akun Saya
+          </button>
+        </div>
+      </nav>
+
+      {/* KONTEN UTAMA */}
+      <main className="flex-1 w-full max-w-7xl mx-auto md:px-6 md:py-6 pb-24 md:pb-8">
+        {authScreen === 'login' ? (
+          <Login
+            registeredAccounts={registeredAccounts}
+            onLoginSuccess={(loggedInUser) => {
+              setUser(loggedInUser);
+              setAuthScreen('none');
+              setActiveTab('akun');
+              showToast(`Selamat datang kembali, ${loggedInUser.name}!`);
+            }}
+            onGoToRegister={() => setAuthScreen('register')}
+            onContinueAsGuest={() => {
+              setAuthScreen('none');
+            }}
+          />
+        ) : authScreen === 'register' ? (
+          <Register
+            dusunList={mockDusunList.filter((d) => d !== 'Semua Dusun')}
+            onBackToLogin={() => setAuthScreen('login')}
+            onRegisterSuccess={(payload) => {
+              setRegisteredAccounts((prev) => [...prev, payload]);
+              showToast('Registrasi berhasil dikirim, menunggu verifikasi admin desa.');
+            }}
+          />
+        ) : (
+          <>
+            {activeTab === 'beranda' && (
+              <>
+                {activeHomeView === 'beranda' && (
+                  <Beranda
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    featuredUmkm={umkmList}
+                    onNavigateTab={handleNavigateTab}
+                    onOpenService={handleOpenSpecificService}
+                    onSelectProduct={() => {
+                      handleNavigateTab('umkm');
+                    }}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                    onOpenKegiatan={() => {
+                      setActiveHomeView('kegiatan-list');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  />
+                )}
+
+                {activeHomeView === 'kegiatan-list' && (
+                  <KegiatanIndex
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    kegiatanList={mockKegiatanList}
+                    onBack={() => {
+                      setActiveHomeView('beranda');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onSelectKegiatan={(kegiatan) => {
+                      setSelectedKegiatan(kegiatan);
+                      setActiveHomeView('kegiatan-detail');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onNavigateTab={handleNavigateTab}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                  />
+                )}
+
+                {activeHomeView === 'kegiatan-detail' && selectedKegiatan && (
+                  <KegiatanDetail
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    kegiatan={selectedKegiatan}
+                    onBackToList={() => {
+                      setActiveHomeView('kegiatan-list');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onNavigateTab={handleNavigateTab}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                  />
+                )}
+              </>
+            )}
+
+            {activeTab === 'layanan' && (
+              <>
+                {activeSubService === 'menu' && (
+                  <LayananIndex
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    initialService="menu"
+                    onNavigateTab={handleNavigateTab}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                  />
+                )}
+                {activeSubService === 'surat' && (
+                  <AjuanSurat
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    onBack={() => setActiveSubService('menu')}
+                    onNavigateTab={handleNavigateTab}
+                    onSubmitSuccess={handleSuratSuccess}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                  />
+                )}
+                {activeSubService === 'pajak' && (
+                  <BayarPajak
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    onBack={() => setActiveSubService('menu')}
+                    onNavigateTab={handleNavigateTab}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                  />
+                )}
+                {activeSubService === 'umkm' && (
+                  <AjuanUmkm
+                    auth={{ user }}
+                    villageInfo={mockVillageInfo}
+                    onBack={() => setActiveSubService('menu')}
+                    onNavigateTab={handleNavigateTab}
+                    onSubmitSuccess={handleUmkmSuccess}
+                    onOpenLoginModal={() => setAuthScreen('login')}
+                  />
+                )}
+              </>
+            )}
+
+            {activeTab === 'umkm' && (
+              <UmkmIndex
+                auth={{ user }}
+                villageInfo={mockVillageInfo}
+                umkmList={umkmList}
+                dusunList={mockDusunList}
+                onNavigateTab={handleNavigateTab}
+                onOpenAjuanUmkm={() => handleOpenSpecificService('umkm')}
+                onOpenLoginModal={() => setAuthScreen('login')}
+              />
+            )}
+
+            {activeTab === 'akun' && (
+              <Akun
+                auth={{ user }}
+                villageInfo={mockVillageInfo}
+                applications={applications}
+                onNavigateTab={handleNavigateTab}
+                onOpenService={handleOpenSpecificService}
+                onOpenLogin={() => setAuthScreen('login')}
+                onOpenRegister={() => setAuthScreen('register')}
+                onLogout={() => {
+                  setUser(null);
+                  showToast('Anda telah keluar. Saat ini dalam mode pengunjung.');
+                }}
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      {/* 2. NAVIGASI BAWAH MOBILE */}
+      <div className="block md:hidden">
+        <nav className="fixed bottom-0 w-full z-50 bg-[#0B152B]/95 backdrop-blur-lg border-t border-slate-800 flex justify-around items-center pb-safe pt-1 px-1 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('beranda')}
+            className="flex flex-col items-center justify-center p-2.5 w-full relative"
+          >
+            {activeTab === 'beranda' && authScreen === 'none' && (
+              <span className="absolute top-0 w-8 h-1 bg-blue-500 rounded-b-full" />
+            )}
+            <Home
+              className={`w-5 h-5 mb-1.5 transition-colors ${
+                activeTab === 'beranda' && authScreen === 'none'
+                  ? 'text-blue-400 fill-blue-400/20'
+                  : 'text-slate-400'
+              }`}
+            />
+            <span
+              className={`text-[10px] font-medium ${
+                activeTab === 'beranda' && authScreen === 'none'
+                  ? 'text-blue-400'
+                  : 'text-slate-400'
+              }`}
+            >
+              Beranda
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('layanan')}
+            className="flex flex-col items-center justify-center p-2.5 w-full relative"
+          >
+            {activeTab === 'layanan' && authScreen === 'none' && (
+              <span className="absolute top-0 w-8 h-1 bg-blue-500 rounded-b-full" />
+            )}
+            <FileText
+              className={`w-5 h-5 mb-1.5 transition-colors ${
+                activeTab === 'layanan' && authScreen === 'none'
+                  ? 'text-blue-400 fill-blue-400/20'
+                  : 'text-slate-400'
+              }`}
+            />
+            <span
+              className={`text-[10px] font-medium ${
+                activeTab === 'layanan' && authScreen === 'none'
+                  ? 'text-blue-400'
+                  : 'text-slate-400'
+              }`}
+            >
+              Layanan
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('umkm')}
+            className="flex flex-col items-center justify-center p-2.5 w-full relative"
+          >
+            {activeTab === 'umkm' && authScreen === 'none' && (
+              <span className="absolute top-0 w-8 h-1 bg-blue-500 rounded-b-full" />
+            )}
+            <Store
+              className={`w-5 h-5 mb-1.5 transition-colors ${
+                activeTab === 'umkm' && authScreen === 'none'
+                  ? 'text-blue-400 fill-blue-400/20'
+                  : 'text-slate-400'
+              }`}
+            />
+            <span
+              className={`text-[10px] font-medium ${
+                activeTab === 'umkm' && authScreen === 'none'
+                  ? 'text-blue-400'
+                  : 'text-slate-400'
+              }`}
+            >
+              UMKM
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('akun')}
+            className="flex flex-col items-center justify-center p-2.5 w-full relative"
+          >
+            {(activeTab === 'akun' || authScreen !== 'none') && (
+              <span className="absolute top-0 w-8 h-1 bg-blue-500 rounded-b-full" />
+            )}
+            <UserCircle
+              className={`w-5 h-5 mb-1.5 transition-colors ${
+                activeTab === 'akun' || authScreen !== 'none'
+                  ? 'text-blue-400 fill-blue-400/20'
+                  : 'text-slate-400'
+              }`}
+            />
+            <span
+              className={`text-[10px] font-medium ${
+                activeTab === 'akun' || authScreen !== 'none'
+                  ? 'text-blue-400'
+                  : 'text-slate-400'
+              }`}
+            >
+              Akun
+            </span>
+          </button>
+        </nav>
       </div>
     </div>
   );

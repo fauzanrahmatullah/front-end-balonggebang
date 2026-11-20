@@ -49,7 +49,7 @@ export const Login: React.FC<LoginProps> = ({
       setIsSubmitting(false);
       const cleanUser = username.trim().toLowerCase();
 
-      // Check demo credentials or any registered accounts passed via props
+      // testing login
       const matched = registeredAccounts.find(
         (acc) => acc.username.toLowerCase() === cleanUser && acc.password === password
       );
@@ -59,7 +59,7 @@ export const Login: React.FC<LoginProps> = ({
         return;
       }
 
-      if (
+      if ( //usn & pw testing
         (cleanUser === 'warga' && password === 'balonggebang') ||
         (cleanUser === 'ryoon' && password === '12345678')
       ) {
