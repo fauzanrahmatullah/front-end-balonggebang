@@ -12,6 +12,8 @@ export interface LayananIndexProps {
   initialService?: 'menu' | 'surat' | 'pajak' | 'umkm';
   onNavigateTab?: (tab: 'beranda' | 'layanan' | 'umkm' | 'akun') => void;
   onOpenLoginModal?: () => void;
+  onSuratSuccess?: (data: any) => void;
+  onUmkmSuccess?: (data: any) => void;
 }
 
 export const LayananIndex: React.FC<LayananIndexProps> = ({
@@ -71,22 +73,6 @@ export const LayananIndex: React.FC<LayananIndexProps> = ({
       onOpenLoginModal={onOpenLoginModal}
     >
       <div className="space-y-5">
-        {/* INFO NOTICE BANNER */}
-        <section className="bg-gradient-to-r from-blue-900/60 to-slate-900/90 border border-blue-500/30 rounded-2xl p-5 shadow-lg">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-400/40">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-white">
-                Layanan Terpadu Desa Balonggebang
-              </h2>
-              <p className="text-xs md:text-sm text-slate-300 mt-1 leading-relaxed">
-                Warga kini dapat mengajukan permohonan surat dinas, cek & bayar pajak bumi bangunan via NIK, serta mendaftarkan produk UMKM secara mandiri dari smartphone tanpa antre.
-              </p>
-            </div>
-          </div>
-        </section>
 
         {/* 3 PRIMARY SERVICE TILES - Sized for thumb reach (min 80px touch block) */}
         <section aria-label="Daftar 3 Layanan Utama" className="space-y-3">
@@ -178,24 +164,6 @@ export const LayananIndex: React.FC<LayananIndexProps> = ({
           </button>
         </section>
 
-        {/* WORKFLOW GUIDE */}
-        <section className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-xs text-slate-300 space-y-2.5">
-          <p className="font-bold text-amber-400 uppercase tracking-wider text-[11px]">
-            Alur Pelayanan Administrasi Desa:
-          </p>
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">1</span>
-            <span>Pilih jenis layanan & unggah berkas KTP/KK/Surat Pengantar.</span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">2</span>
-            <span>Petugas balai desa memverifikasi kesesuaian data kependudukan.</span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">3</span>
-            <span>Surat bertanda-tangan digital resmi dapat diunduh di menu Akun.</span>
-          </div>
-        </section>
       </div>
     </VillageAppLayout>
   );
