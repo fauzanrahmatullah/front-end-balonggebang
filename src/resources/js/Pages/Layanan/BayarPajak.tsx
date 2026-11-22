@@ -88,6 +88,49 @@ export const BayarPajak: React.FC<BayarPajakProps> = ({
     }, 1500);
   };
 
+  //blokir akses kalau belum login
+  if (!auth?.user) {
+    return (
+      <div className="w-full px-4 pt-6 md:px-0">
+        <div className="max-w-md mx-auto bg-[#0D1B36] border border-amber-500/30 rounded-2xl p-6 text-center space-y-4 shadow-xl">
+          <div className="w-14 h-14 mx-auto rounded-full bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-amber-400 text-2xl">
+            🔒
+          </div>
+          <h3 className="text-lg font-extrabold text-white">
+            Login Diperlukan
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Untuk menjaga privasi data NIK dan tagihan PBB Anda, silakan masuk menggunakan akun warga terlebih dahulu.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex-1 min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition-all"
+              >
+                Kembali
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenLoginModal) {
+                  onOpenLoginModal();
+                } else if (onNavigateTab) {
+                  onNavigateTab('akun');
+                }
+              }}
+              className="flex-1 min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-md transition-all"
+            >
+              Masuk Sekarang
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <VillageAppLayout
       activeTab="layanan"

@@ -128,6 +128,7 @@ export const AjuanSurat: React.FC<AjuanSuratProps> = ({
     }, 1200);
   };
 
+  //ga bisa kirim ajuan surat kalau belum login, jadi tampilkan pesan login dulu
   if (!auth?.user) {
     return (
       <div className="w-full px-4 pt-6 md:px-0">

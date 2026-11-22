@@ -28,7 +28,7 @@ import { Login } from './resources/js/Pages/Auth/Login';
 import { Register } from './resources/js/Pages/Auth/Register';
 
 export default function App() {
-  // Splash screen state
+  // Logo splash screen state
   const [showSplash, setShowSplash] = useState(true);
   const [isFadingOut, setIsFadingOut] = useState(false);
 
@@ -39,7 +39,7 @@ export default function App() {
   const [activeSubService, setActiveSubService] = useState<'menu' | 'surat' | 'pajak' | 'umkm'>('menu');
   const [authScreen, setAuthScreen] = useState<'none' | 'login' | 'register'>('none');
 
-  // Dynamic application state (starts as Guest / null)
+  //start user as Guest / null
   const [user, setUser] = useState<VillageUser | null>(null);
   const [registeredAccounts, setRegisteredAccounts] = useState<
     Array<{ username: string; password: string; user: VillageUser }>
@@ -49,26 +49,26 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get('/umkm')
+    api.get('/umkm') //nyoba backend Laravel, kalo backend mati pake mock data lokal (src/data/mockData.ts)
       .then((response) => {
         if (response.data && response.data.length > 0) {
           setUmkmList(response.data);
         }
       })
       .catch((error) => {
-        console.log('Server Laravel belum aktif, memakai data dummy lokal:', error);
+        console.log('Server Laravel belum aktif, memakai mock data lokal:', error);
       });
   }, []);
 
-  // Timer Splash Screen
+  // Timer Logo Splash Screen
   useEffect(() => {
     const fadeTimer = setTimeout(() => {
       setIsFadingOut(true);
-    }, 1500);
+    }, 1500); //1,5 detik statis
 
     const removeTimer = setTimeout(() => {
       setShowSplash(false);
-    }, 2000);
+    }, 2000); //.5 detik fade out
 
     return () => {
       clearTimeout(fadeTimer);
@@ -76,6 +76,7 @@ export default function App() {
     };
   }, []);
 
+  //notifikasi singkat untuk pesan perintah/sukses/eror
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -95,9 +96,9 @@ export default function App() {
   };
 
   const handleOpenSpecificService = (service: 'surat' | 'pajak' | 'umkm') => {
-    // Kunci akses ajuan surat & daftar UMKM jika belum login
-    if (!user && (service === 'surat' || service === 'umkm')) {
-      showToast('Silakan masuk akun warga terlebih dahulu untuk membuat ajuan.');
+    // Kunci semua layanan (surat, pajak, umkm) jika belum login
+    if (!user) {
+      showToast('Silakan masuk akun warga terlebih dahulu untuk mengakses layanan ini.');
       setAuthScreen('login');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -111,7 +112,7 @@ export default function App() {
 
   const handleSuratSuccess = async (newSurat: any) => {
     try {
-      // Kirim data form ke Laravel
+      // Kirim data form ke Laravel (ini kemarin cuma coba bagian ajuan surat aja)
       const response = await api.post('/surat', newSurat);
 
       const newEntry: ServiceApplication = {
@@ -128,7 +129,7 @@ export default function App() {
       setApplications([newEntry, ...applications]);
       showToast(`Sukses! ${response.data.message || 'Surat terkirim ke Laravel'}`);
     } catch (error) {
-      // Cadangan otomatis jika server Laravel sedang dimatikan
+      // otomatis backup kalau laravel mati
       const newEntry: ServiceApplication = {
         id: `APP-${Date.now().toString().slice(-4)}`,
         trackingNumber: newSurat.trackingNumber,
@@ -163,13 +164,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#02050E] text-white flex flex-col font-sans w-full relative">
-      {/* SPLASH SCREEN (Diam tenang 2 detik + Fade Out Smooth) */}
+      {/* SPLASH SCREEN logo awal */}
       {showSplash && (
         <div
           className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#02050E] transition-opacity duration-500 ease-in-out ${
             isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
-        >
+        > 
+          {/* header */}
           <div className="flex flex-col items-center gap-4">
             <img
               src="/logo-desa.png"

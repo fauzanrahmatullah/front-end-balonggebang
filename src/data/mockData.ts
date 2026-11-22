@@ -11,6 +11,7 @@ export const mockVillageInfo: VillageInfo = {
   address: 'Jl. Raya Gondang - Nganjuk No. 12, Balonggebang',
 };
 
+//user demo
 export const mockCurrentUser: VillageUser = {
   id: 1,
   name: 'R. YOON',
@@ -23,6 +24,7 @@ export const mockCurrentUser: VillageUser = {
   avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
 };
 
+// data umkm masih statis, nanti akan diganti dengan data dari API desa (back end)
 export const mockUmkmList: UmkmProduct[] = [
   {
     id: 1,
@@ -98,6 +100,7 @@ export const mockUmkmList: UmkmProduct[] = [
   },
 ];
 
+//list nama dusun (kalo salah mohon diganti sesuai data desa)
 export const mockDusunList = [
   'Semua Dusun',
   'Dusun Balonggebang Krajan',
@@ -106,6 +109,7 @@ export const mockDusunList = [
   'Dusun Sukorejo',
 ];
 
+//list ajuan surat (masih statis, nanti akan diganti dengan data dari API desa (back end))
 export const mockApplications: ServiceApplication[] = [
   {
     id: 'APP-001',
@@ -143,6 +147,7 @@ export const mockApplications: ServiceApplication[] = [
   },
 ];
 
+//list statis dummy bayar pajak
 export const mockTaxBills: Record<string, TaxBill> = {
   '3518042508930002': {
     nik: '3518042508930002',
@@ -174,6 +179,7 @@ export const mockTaxBills: Record<string, TaxBill> = {
   },
 };
 
+//list statis dummy kegiatan desa
 export const mockKegiatanList: VillageActivity[] = [
   {
     id: 1,
