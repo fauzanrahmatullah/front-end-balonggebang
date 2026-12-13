@@ -5,6 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/front-end-balonggebang/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
